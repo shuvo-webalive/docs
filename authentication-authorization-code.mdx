@@ -1,0 +1,440 @@
+---
+title: "Authorization (Code)"
+description: "A store admin approves your app in the browser; your server exchanges the one-time code for tokens."
+---
+
+In this flow your app never sees an admin's password. The admin approves the app on a WebCommander
+consent page, the browser returns to your app with a one-time code, and your server exchanges the
+code for an access token and a refresh token.
+
+Use it when the store owner approves the connection, such as an app installed by many stores. For a
+script that runs with credentials you hold, see [Authentication (New)](/authentication) or
+[Authentication (Legacy)](/authentication-legacy).
+
+<Frame>
+  <img src="/images/authorization-code/flow.png" alt="Sequence of the authorization code flow between your app, the admin's browser, the store and the API" />
+</Frame>
+
+All URLs in this flow use your store's base URL, for example `https://your-store.example.com`.
+
+## Before you start
+
+The API application must have the **Authorization code** grant. Add the **Refresh** grant to renew
+tokens without another consent. See [Create an API application](/api-application).
+
+<Frame caption="Client ID (1), grants (2) and redirect URI (3).">
+  <img src="/images/authorization-code/step-01-api-application.png" alt="API Applications list with the client ID, the grants and the redirect URI marked" />
+</Frame>
+
+| Value | Used in |
+| --- | --- |
+| Client ID | The authorize URL and the token request. |
+| Client secret | The token request. |
+| Redirect URI | The authorize URL and the token request; it must match the registered value exactly. |
+
+<Warning>
+  Keep the client secret and the tokens on your server, never in a browser, mobile app or source
+  code.
+</Warning>
+
+When the application shows **Scopes enforced**, the token reaches only the granted scopes. Other
+endpoints answer `403` and name the missing scope in `required_scope`.
+
+## Run the flow
+
+<Steps>
+  <Step title="Send the admin to the authorize URL">
+    ```text
+    https://your-store.example.com/api/v4/oauth2/authorize
+        ?response_type=code
+        &client_id=YOUR_CLIENT_ID
+        &redirect_uri=YOUR_REDIRECT_URI
+        &state=RANDOM_STATE
+    ```
+
+    | Parameter | Value |
+    | --- | --- |
+    | `response_type` | `code` |
+    | `client_id` | Your client ID. |
+    | `redirect_uri` | Your registered redirect URI, URL-encoded. |
+    | `state` | A random value you create per sign-in and keep in the user's session. |
+
+    An admin who is not signed in is asked to sign in first.
+  </Step>
+  <Step title="The admin allows or denies access">
+    <Frame>
+      <img src="/images/authorization-code/step-02-consent.png" alt="Consent page with the Allow and Deny buttons marked" />
+    </Frame>
+  </Step>
+  <Step title="Read the code from the redirect">
+    After **Allow**, the browser returns to your redirect URI with `code`:
+
+    <Frame>
+      <img src="/images/authorization-code/step-03-redirect-code.png" alt="Redirect URI with the code query parameter marked" />
+    </Frame>
+
+    After **Deny**, it returns with `error=access_denied`:
+
+    <Frame>
+      <img src="/images/authorization-code/step-03-redirect-denied.png" alt="Redirect URI with error=access_denied marked" />
+    </Frame>
+
+    The code works once and expires quickly.
+
+    <Note>
+      The redirect does not include `state`. Accept a code only for a sign-in your app started, for
+      example by checking the session that holds your `state`.
+    </Note>
+  </Step>
+  <Step title="Exchange the code for tokens">
+    <CodeGroup>
+    ```bash cURL
+    curl -X POST "https://your-store.example.com/api/v4/oauth2/token" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "grant_type": "authorization_code",
+        "code": "AUTHORIZATION_CODE",
+        "client_id": "YOUR_CLIENT_ID",
+        "client_secret": "YOUR_CLIENT_SECRET",
+        "redirect_uri": "YOUR_REDIRECT_URI"
+      }'
+    ```
+
+    ```python Python
+    import os
+
+    import requests
+
+    base_url = os.environ["WC_BASE_URL"]
+    client_id = os.environ["WC_CLIENT_ID"]
+    client_secret = os.environ["WC_CLIENT_SECRET"]
+    redirect_uri = os.environ["WC_REDIRECT_URI"]
+
+    code = "AUTHORIZATION_CODE"
+
+    response = requests.post(
+        f"{base_url}/api/v4/oauth2/token",
+        headers={"Content-Type": "application/json"},
+        json={
+            "grant_type": "authorization_code",
+            "code": code,
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "redirect_uri": redirect_uri,
+        },
+        timeout=30,
+    )
+
+    if not response.ok:
+        raise RuntimeError(f"Token request failed: {response.status_code} {response.text}")
+
+    tokens = response.json()
+    print(f"Access token expires in {tokens['expires_in']} seconds")
+    ```
+
+    ```javascript JavaScript
+    const baseUrl = process.env.WC_BASE_URL;
+    const code = "AUTHORIZATION_CODE";
+
+    const response = await fetch(`${baseUrl}/api/v4/oauth2/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        grant_type: "authorization_code",
+        code,
+        client_id: process.env.WC_CLIENT_ID,
+        client_secret: process.env.WC_CLIENT_SECRET,
+        redirect_uri: process.env.WC_REDIRECT_URI,
+      }),
+      signal: AbortSignal.timeout(30000),
+    });
+
+    const text = await response.text();
+    if (!response.ok) {
+      throw new Error(`Token request failed with status ${response.status}: ${text}`);
+    }
+
+    const { expires_in } = JSON.parse(text);
+    console.log(`Access token expires in ${expires_in} seconds`);
+    ```
+
+    ```php PHP
+    <?php
+
+    $baseUrl = getenv('WC_BASE_URL');
+    $clientId = getenv('WC_CLIENT_ID');
+    $clientSecret = getenv('WC_CLIENT_SECRET');
+    $redirectUri = getenv('WC_REDIRECT_URI');
+    $code = 'AUTHORIZATION_CODE';
+
+    $ch = curl_init($baseUrl . '/api/v4/oauth2/token');
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => json_encode([
+            'grant_type' => 'authorization_code',
+            'code' => $code,
+            'client_id' => $clientId,
+            'client_secret' => $clientSecret,
+            'redirect_uri' => $redirectUri,
+        ]),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 30,
+    ]);
+
+    $body = curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+
+    if ($body === false || $status < 200 || $status >= 300) {
+        throw new RuntimeException("Token request failed ($status): " . ($body === false ? curl_error($ch) : $body));
+    }
+
+    $token = json_decode($body, true);
+    echo "Access token expires in {$token['expires_in']} seconds\n";
+    ```
+
+    ```java Java
+    import com.fasterxml.jackson.databind.JsonNode;
+    import com.fasterxml.jackson.databind.ObjectMapper;
+
+    import java.net.URI;
+    import java.net.http.HttpClient;
+    import java.net.http.HttpRequest;
+    import java.net.http.HttpResponse;
+    import java.time.Duration;
+    import java.util.Map;
+
+    public class AuthorizationCodeToken {
+        public static void main(String[] args) throws Exception {
+            String baseUrl = System.getenv("WC_BASE_URL");
+            String clientId = System.getenv("WC_CLIENT_ID");
+            String clientSecret = System.getenv("WC_CLIENT_SECRET");
+            String redirectUri = System.getenv("WC_REDIRECT_URI");
+            String code = "AUTHORIZATION_CODE";
+
+            ObjectMapper mapper = new ObjectMapper();
+            String body = mapper.writeValueAsString(Map.of(
+                    "grant_type", "authorization_code",
+                    "code", code,
+                    "client_id", clientId,
+                    "client_secret", clientSecret,
+                    "redirect_uri", redirectUri));
+
+            HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/api/v4/oauth2/token"))
+                    .timeout(Duration.ofSeconds(30))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+
+            HttpResponse<String> response = HttpClient.newHttpClient()
+                    .send(request, HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                throw new IllegalStateException(response.statusCode() + " " + response.body());
+            }
+
+            JsonNode token = mapper.readTree(response.body());
+            System.out.println("Access token expires in " + token.get("expires_in").asInt() + " seconds");
+        }
+    }
+    ```
+
+    ```csharp .NET
+    using System.Net.Http.Json;
+    using System.Text.Json;
+
+    var baseUrl = Environment.GetEnvironmentVariable("WC_BASE_URL");
+    var clientId = Environment.GetEnvironmentVariable("WC_CLIENT_ID");
+    var clientSecret = Environment.GetEnvironmentVariable("WC_CLIENT_SECRET");
+    var redirectUri = Environment.GetEnvironmentVariable("WC_REDIRECT_URI");
+    var code = "AUTHORIZATION_CODE";
+
+    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+
+    using var response = await http.PostAsJsonAsync($"{baseUrl}/api/v4/oauth2/token", new
+    {
+        grant_type = "authorization_code",
+        code,
+        client_id = clientId,
+        client_secret = clientSecret,
+        redirect_uri = redirectUri
+    });
+
+    var body = await response.Content.ReadAsStringAsync();
+    if (!response.IsSuccessStatusCode)
+    {
+        throw new HttpRequestException($"Token request failed: {(int)response.StatusCode} {body}");
+    }
+
+    var token = JsonSerializer.Deserialize<JsonElement>(body);
+    Console.WriteLine($"Access token expires in {token.GetProperty("expires_in").GetInt32()} seconds");
+    ```
+
+    ```dart Dart
+    import 'dart:convert';
+    import 'dart:io';
+
+    import 'package:http/http.dart' as http;
+
+    Future<void> main() async {
+      final env = Platform.environment;
+      const code = 'AUTHORIZATION_CODE';
+
+      final response = await http
+          .post(
+            Uri.parse('${env['WC_BASE_URL']}/api/v4/oauth2/token'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'grant_type': 'authorization_code',
+              'code': code,
+              'client_id': env['WC_CLIENT_ID'],
+              'client_secret': env['WC_CLIENT_SECRET'],
+              'redirect_uri': env['WC_REDIRECT_URI'],
+            }),
+          )
+          .timeout(const Duration(seconds: 30));
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw HttpException('HTTP ${response.statusCode}: ${response.body}');
+      }
+
+      final token = jsonDecode(response.body) as Map<String, dynamic>;
+      print('Access token expires in ${token['expires_in']} seconds');
+    }
+    ```
+
+    ```go Go
+    package main
+
+    import (
+    	"bytes"
+    	"encoding/json"
+    	"fmt"
+    	"io"
+    	"log"
+    	"net/http"
+    	"os"
+    	"time"
+    )
+
+    type tokenResponse struct {
+    	AccessToken  string  `json:"access_token"`
+    	RefreshToken string  `json:"refresh_token"`
+    	TokenType    string  `json:"token_type"`
+    	ExpiresIn    int     `json:"expires_in"`
+    	Scope        *string `json:"scope"`
+    }
+
+    func main() {
+    	baseURL := os.Getenv("WC_BASE_URL")
+    	code := "AUTHORIZATION_CODE"
+
+    	payload, err := json.Marshal(map[string]string{
+    		"grant_type":    "authorization_code",
+    		"code":          code,
+    		"client_id":     os.Getenv("WC_CLIENT_ID"),
+    		"client_secret": os.Getenv("WC_CLIENT_SECRET"),
+    		"redirect_uri":  os.Getenv("WC_REDIRECT_URI"),
+    	})
+    	if err != nil {
+    		log.Fatal(err)
+    	}
+
+    	req, err := http.NewRequest(http.MethodPost, baseURL+"/api/v4/oauth2/token", bytes.NewReader(payload))
+    	if err != nil {
+    		log.Fatal(err)
+    	}
+    	req.Header.Set("Content-Type", "application/json")
+
+    	client := &http.Client{Timeout: 30 * time.Second}
+    	resp, err := client.Do(req)
+    	if err != nil {
+    		log.Fatal(err)
+    	}
+    	defer resp.Body.Close()
+
+    	body, err := io.ReadAll(resp.Body)
+    	if err != nil {
+    		log.Fatal(err)
+    	}
+    	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+    		log.Fatalf("token request failed: %d %s", resp.StatusCode, body)
+    	}
+
+    	var token tokenResponse
+    	if err := json.Unmarshal(body, &token); err != nil {
+    		log.Fatal(err)
+    	}
+    	fmt.Printf("Access token expires in %d seconds\n", token.ExpiresIn)
+    }
+    ```
+    </CodeGroup>
+
+    Each program reads the client ID, client secret and redirect URI from the `WC_CLIENT_ID`,
+    `WC_CLIENT_SECRET` and `WC_REDIRECT_URI` environment variables and your store's base URL from
+    `WC_BASE_URL`. Replace `AUTHORIZATION_CODE` with the code from the redirect.
+
+    The store answers `201`:
+
+    ```json
+    {
+      "access_token": "ACCESS_TOKEN",
+      "refresh_token": "REFRESH_TOKEN",
+      "token_type": "Bearer",
+      "expires_in": 3600,
+      "scope": null
+    }
+    ```
+
+    The access token expires after `expires_in` seconds.
+  </Step>
+  <Step title="Call the API">
+    ```bash
+    curl "https://your-store.example.com/api/v4/admin/customers/count" \
+      -H "Authorization: Bearer ACCESS_TOKEN" \
+      -H "Accept: application/json"
+    ```
+  </Step>
+  <Step title="Renew the token">
+    ```bash
+    curl -X POST "https://your-store.example.com/api/v4/oauth2/token" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "grant_type": "refresh_token",
+        "refresh_token": "REFRESH_TOKEN",
+        "client_id": "YOUR_CLIENT_ID",
+        "client_secret": "YOUR_CLIENT_SECRET",
+        "redirect_uri": "YOUR_REDIRECT_URI"
+      }'
+    ```
+
+    The answer has the same shape, with a new access token and a new refresh token. The previous
+    access token stops working at once; replace both stored tokens.
+  </Step>
+</Steps>
+
+## Errors
+
+| Situation | Answer |
+| --- | --- |
+| The admin denied access | Redirect with `error=access_denied` |
+| The code was used before, expired or is wrong | `400`, `"errorCode": "invalid_grant_request"` |
+| `redirect_uri` differs from the registered value | `400`, `"errorCode": "invalid_client"` |
+| The application lacks the grant you sent | `400`, `"errorCode": "invalid_grant_request"` |
+| No token, or a token replaced by a refresh | `401`, `"error": "unauthorized"` |
+| The endpoint is outside the granted scopes | `403`, `"code": "forbidden"` with `required_scope` |
+
+A token request error:
+
+```json
+{
+  "status": "error",
+  "code": 400,
+  "message": "invalid.grant.request",
+  "errorCode": "invalid_grant_request"
+}
+```
+
+<Note>
+  The SDKs use the client credentials flow. Run the authorization code flow with any HTTP client.
+</Note>
