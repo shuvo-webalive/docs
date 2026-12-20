@@ -23,6 +23,10 @@ WARNING = (
 )
 
 NOTES = [
+    "**Call these endpoints with a token that is linked to a store admin.** Dashboard layouts and KPI tiles\n"
+    "  belong to the admins of the store. A token from the client credentials grant is not linked to an admin,\n"
+    "  and every call is rejected with `403`, the reason `forbidden` and the message\n"
+    "  `this token is not linked to an admin`.",
     "**Send the fields of every write as they are, with no wrapper.** Create and update take the layout's fields at\n"
     "  the top level of the body, such as `{\"name\": \"Weekly\"}`. Responses return the layout the same way, with no\n"
     "  wrapper. A body with no fields is rejected with `400`, and a field the layout does not have is ignored.",
