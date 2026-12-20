@@ -24,7 +24,7 @@ NOTES = [
     "  `dashboard section not found`, with the detail on the field `key`.",
     "**A tab works only when the store's Dashboard shows it.** On a store whose Dashboard has no Bookings tab,\n"
     "  `bookings` is rejected the same way as an unknown name: `404`, the message `dashboard section not found` and\n"
-    "  the detail `no section tab of the Dashboard has this key now`. Installing the Events plugin does not add the tab.",
+    "  the detail `no section tab of the Dashboard has this key now`. Installing the Booking System or Events plugin from the Marketplace does not add the tab.",
     "**Each tab returns its own fields beside `section` and `period`.** `ecommerce` returns `order_updates` and\n"
     "  `best_selling_products`. `content` returns `content_updates` and `top_pages`. `bookings` returns\n"
     "  `needs_attention` and `upcoming`. `courses` returns `new_enrolments`, `unpaid_orders` and `popular_courses`.\n"
