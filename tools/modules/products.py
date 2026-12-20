@@ -1556,7 +1556,7 @@ SCHEMAS = {
     "ProductInventory": {"type": "object", "description": "Stock settings in one block.", "properties": {
         "tracking": ref("ProductInventoryTracking"),
         "combined_stock_limit": ref("ProductCombinedStockLimit"),
-        "preorder": typed("boolean", "Whether the product can be pre-ordered."),
+        "preorder": typed("boolean", "Whether the product can be pre-ordered. Returned only on a store with the Pre-order plugin installed."),
     }},
     "ProductOrdering": {"type": "object", "description": "The order quantity limits.", "properties": {
         "min_quantity": typed("integer"),

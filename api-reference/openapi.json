@@ -85890,7 +85890,7 @@
           },
           "preorder": {
             "type": "boolean",
-            "description": "Whether the product can be pre-ordered."
+            "description": "Whether the product can be pre-ordered. Returned only on a store with the Pre-order plugin installed."
           }
         }
       },
