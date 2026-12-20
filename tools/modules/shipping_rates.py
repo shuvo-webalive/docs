@@ -33,6 +33,10 @@ NOTES = [
     "  methods take their costs per row in `conditions`, and a `shipping_cost` at the top level of the rate is\n"
     "  rejected with `400` and the reason `not_allowed`. `free_shipping` and `shipping_variant` need no cost.\n"
     "  A cost is `{\"amount\": 10, \"type\": \"fixed\"}`, and `type` is `fixed` or `percent`.",
+    "**`shipping_variant` needs the Shipping Variant plugin.** On a store without it, a rate with `method`\n"
+    "  `shipping_variant` is rejected with `400`, the reason `invalid_enum` and the message\n"
+    "  `shipping_rate.method: must be one of free_shipping, flat_rate, ship_by_price, ship_by_quantity, ship_by_weight, ship_by_variation`.\n"
+    "  Install Shipping Variant from the Marketplace first. `ship_by_variation` is a different method.",
     "**A `conditions` row depends on the method.** A `ship_by_price` or `ship_by_quantity` row has `from`, `to`,\n"
     "  `shipping_cost` and `handling_cost`. A `ship_by_weight` row also has `packet_weight`. A\n"
     "  `ship_by_variation` row has `variation_combination`, a list of `{\"id\": ...}` with a variation's `id`,\n"
