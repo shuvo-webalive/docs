@@ -22,6 +22,9 @@ NOTES = [
     "**Pass the tab's name as `section`.** `section` is one of `ecommerce`, `content`, `bookings`, `courses` or\n"
     "  `blog`. Any other value is rejected with `404`, the reason `not_found` and the message\n"
     "  `dashboard section not found`, with the detail on the field `key`.",
+    "**A tab works only when the store's Dashboard shows it.** On a store whose Dashboard has no Bookings tab,\n"
+    "  `bookings` is rejected the same way as an unknown name: `404`, the message `dashboard section not found` and\n"
+    "  the detail `no section tab of the Dashboard has this key now`. Installing the Events plugin does not add the tab.",
     "**Each tab returns its own fields beside `section` and `period`.** `ecommerce` returns `order_updates` and\n"
     "  `best_selling_products`. `content` returns `content_updates` and `top_pages`. `bookings` returns\n"
     "  `needs_attention` and `upcoming`. `courses` returns `new_enrolments`, `unpaid_orders` and `popular_courses`.\n"
@@ -31,7 +34,7 @@ NOTES = [
     "  Without either, the period is `last_30_days`. A bad value is rejected with `400`. A query parameter the call does not\n"
     "  know is ignored.",
     "**Lists can be empty.** A period with no best sellers returns `best_selling_products` as an empty list, and a\n"
-    "  store without bookings or courses returns empty `upcoming` and `popular_courses` lists.",
+    "  store without courses returns `popular_courses` as an empty list with `new_enrolments` and `unpaid_orders` `0`.",
 ]
 
 SECTION = {
