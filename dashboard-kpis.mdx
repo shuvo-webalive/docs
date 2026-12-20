@@ -30,6 +30,10 @@ With cURL, send the access token in an `Authorization` header: `Authorization: B
 
 ## Things to know
 
+- **Call these endpoints with a token that is linked to a store admin.** Dashboard layouts and KPI tiles
+  belong to the admins of the store. A token from the client credentials grant is not linked to an admin,
+  and every call is rejected with `403`, the reason `forbidden` and the message
+  `this token is not linked to an admin`.
 - **Select metrics by `key`, not by `code`.** Each metric has a `key` and a `code`. For most metrics they are
   the same. For some they differ, such as `key` `aov` with `code` `average_order_value`. [Update the KPI
   selection](/api-reference/dashboard-kpis/update-the-kpi-selection) takes the `key`.

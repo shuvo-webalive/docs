@@ -32,6 +32,10 @@ WARNING = (
 )
 
 NOTES = [
+    "**Call these endpoints with a token that is linked to a store admin.** Dashboard layouts and KPI tiles\n"
+    "  belong to the admins of the store. A token from the client credentials grant is not linked to an admin,\n"
+    "  and every call is rejected with `403`, the reason `forbidden` and the message\n"
+    "  `this token is not linked to an admin`.",
     "**Select metrics by `key`, not by `code`.** Each metric has a `key` and a `code`. For most metrics they are\n"
     "  the same. For some they differ, such as `key` `aov` with `code` `average_order_value`. [Update the KPI\n"
     "  selection](" + UPDATE_PAGE + ") takes the `key`.",
