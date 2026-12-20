@@ -46,6 +46,12 @@ NOTES = [
     "  `settings.processor.type` takes only the processors whose plugin the store has: any other value is rejected\n"
     "  with `400`, the reason `invalid_enum` and a message listing the processors you can use, such as\n"
     "  `must be one of stripe`. Install the processor's plugin, such as SecurePay, before you select it.",
+    "**A gateway is enabled only with its credentials, and only an enabled gateway can be the default.** Sending\n"
+    "  `enabled` `true` for a gateway whose credentials are not set, such as a card processor without its merchant code,\n"
+    "  client id and client secret, is rejected with `400` and the message `is required to enable this gateway` for each\n"
+    "  missing credential. `default` `true` on a disabled gateway is rejected with `400`, the reason `gateway_disabled`\n"
+    "  and the message `a disabled gateway cannot be the default - send enabled: true as well`. A `zone` can be set\n"
+    "  while the gateway is disabled.",
     "**Errors have one shape.** The body is an `error` object with `code`, `message`, `details` and\n"
     "  `request_id`. Each `details` entry names the rejected `field` and gives its `code` and `message`.\n"
     "  The entry's `message` is `null` when `limit` is `0` or not a whole number, or `offset` is negative or\n"
