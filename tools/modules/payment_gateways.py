@@ -41,6 +41,11 @@ NOTES = [
     "**`settings` holds different fields for each gateway, and only a single-gateway read or a write returns it.**\n"
     "  Listing rows have no `settings`. Offline gateways return `{}`. A stored secret, such as an API key\n"
     "  or a client secret, reads `********`. No path returns an `ETag` header.",
+    "**Some gateways and card processors come from plugins.** A gateway such as Afterpay, Zip or Loyalty Point is\n"
+    "  in the list only after its plugin is installed from the Marketplace. The Credit Card gateway's\n"
+    "  `settings.processor.type` takes only the processors whose plugin the store has: any other value is rejected\n"
+    "  with `400`, the reason `invalid_enum` and a message listing the processors you can use, such as\n"
+    "  `must be one of stripe`. Install the processor's plugin, such as SecurePay, before you select it.",
     "**Errors have one shape.** The body is an `error` object with `code`, `message`, `details` and\n"
     "  `request_id`. Each `details` entry names the rejected `field` and gives its `code` and `message`.\n"
     "  The entry's `message` is `null` when `limit` is `0` or not a whole number, or `offset` is negative or\n"
